@@ -3,7 +3,7 @@ import { dirName, sizeLabel } from "./physics.js";
 
 const scoreColor = (s) => (s >= 80 ? "#e8432f" : s >= 60 ? "#f5733b" : s >= 40 ? "#f39c12" : s >= 20 ? "#2e86de" : "#b0bec5");
 
-export function daySvg(list, day) {
+export function daySvg(list, day, nowHour = "") {
   if (!list.length) return "";
   const W = 720, H = 170, L = 30, R = 30, T = 12, B = 22;
   const n = 24, cw = (W - L - R) / n;
@@ -17,7 +17,7 @@ export function daySvg(list, day) {
   let g = "";
   if (day?.best) g += `<rect x="${L + day.from * cw}" y="${T}" width="${(day.to - day.from) * cw}" height="${H - T - B}" fill="#fff1c9"/>`;
   for (const e of list) {
-    if (!e.daylight) g += `<rect x="${L + e.h.hour * cw}" y="${T}" width="${cw}" height="${H - T - B}" fill="#f0f3f7"/>`;
+    if (!e.daylight || e.h.time.slice(0, 13) < nowHour) g += `<rect x="${L + e.h.hour * cw}" y="${T}" width="${cw}" height="${H - T - B}" fill="#f0f3f7"/>`;
   }
   for (const e of list) {
     g += `<rect x="${x(e.h.hour) - cw * 0.32}" y="${yH(e.Hb)}" width="${cw * 0.64}" height="${H - B - yH(e.Hb)}" fill="${scoreColor(e.score)}" opacity=".85"><title>${e.h.hour}時 ${sizeLabel(e.Hb)} ${e.Hb.toFixed(2)}m score ${e.score}</title></rect>`;

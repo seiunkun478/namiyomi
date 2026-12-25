@@ -246,7 +246,7 @@ function gauss(rnd) {
 
 export function goodProbability(spot, h, prefs, leadHours = 0, { n = 120, threshold = 60, seed = 1 } = {}) {
   const rnd = mulberry32(seed);
-  const days = Math.max(0, leadHours) / 24;
+  const days = Math.max(0, Math.round(leadHours)) / 24;
   const sH = 0.15 + 0.03 * days, sWind = 1.0 + 0.25 * days, sWDir = 20 + 4 * days, sDir = 10 + 2 * days;
   let ok = 0;
   for (let i = 0; i < n; i++) {

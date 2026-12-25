@@ -1,5 +1,5 @@
 import { loadSpots, fetchForecasts, loadTides, buildHours, FORECAST_DAYS } from "./data.js";
-import { evaluateSpot, dailyBest, currentEval } from "./forecast.js";
+import { evaluateSpot, dailyBest, currentEval, probSeed, GOOD } from "./forecast.js";
 import { goodProbability, ratingSymbol, sizeText, sizeLabel, dirName, tideStageLabel, wetsuit, LEVELS, BOARDS } from "./physics.js";
 import { buildAdvice, terrainSummary } from "./advice.js";
 import { profileSvg, windowSvg, daySvg } from "./charts.js";
@@ -45,7 +45,7 @@ function recompute() {
 function withProb(spot, day) {
   if (!day?.best || day.best.prob != null) return day;
   const lead = (Date.parse(day.best.h.time + ":00+09:00") - Date.now()) / 3600000;
-  day.best.prob = goodProbability(spot, day.best.h, prefs, lead, { seed: 11 });
+  day.best.prob = goodProbability(spot, day.best.h, prefs, lead, { seed: probSeed(spot, day.best.h), threshold: GOOD });
   return day;
 }
 
@@ -142,7 +142,10 @@ function hourRow(ev, isBest) {
 function renderSpot(id, q) {
   setTab("home");
   const s = byId(id);
-  if (!s) return renderHome();
+  if (!s) {
+    $app.innerHTML = `<div class="card"><p>ポイント「${esc(id)}」が見つかりません。</p><p><a href="#/">トップへ戻る</a></p></div>`;
+    return;
+  }
   const area = areaOf(s.area);
   const evals = evaluateSpot(s, state.built[id], prefs, { withProb: true });
   const days = dailyBest(evals, { after: nowJst() });
@@ -175,7 +178,7 @@ function renderSpot(id, q) {
       <div><div class="l">水温</div><div class="v">${ref.sst?.toFixed(1) ?? "-"}℃</div><div class="s">${esc(wetsuit(ref.sst).split("（")[0])}</div></div>
     </div>` : '<div class="note">データがありません</div>'}
     <div class="chart-title" style="padding:8px 12px 0">時間別スコア・ブレイク波高・潮位</div>
-    ${daySvg(evals.filter((e) => e.h.date === day.date), day)}
+    ${daySvg(evals.filter((e) => e.h.date === day.date), day, nowJst())}
     <div class="tbl-wrap"><table class="hourly"><tr><th>時刻</th><th>評価</th><th>確率</th><th>波高</th><th>うねり</th><th>風</th><th>潮位</th><th>割れ方</th></tr>
       ${rows.map((e) => hourRow(e, day.window?.includes(e))).join("")}</table></div>
     <button class="toggle" id="toggleAll">${showAll ? "日中のみ表示" : "夜間を含む24時間を表示"}</button>

@@ -1,13 +1,20 @@
 // 時間ごとの評価 → その日のベストタイム（良波確率つき）
 import { evaluateHour, goodProbability, ratingSymbol } from "./physics.js";
 
-const GOOD = 60;
+export const GOOD = 60;
 
 export function isDaylight(h, sun) {
   const s = sun?.[h.date];
   if (!s) return h.hour >= 5 && h.hour <= 18;
   const rise = +s.rise.slice(11, 13) + +s.rise.slice(14, 16) / 60, set = +s.set.slice(11, 13) + +s.set.slice(14, 16) / 60;
   return h.hour >= Math.floor(rise - 0.5) && h.hour <= Math.floor(set - 0.5);
+}
+
+// 同じスポット・時刻なら画面が違っても同じ確率になるよう、乱数シードを固定する
+export function probSeed(spot, h) {
+  let x = 7;
+  for (const c of spot.id + h.time) x = (x * 31 + c.charCodeAt(0)) >>> 0;
+  return x;
 }
 
 export function evaluateSpot(spot, built, prefs, { withProb = false, now = new Date() } = {}) {
@@ -22,10 +29,10 @@ export function evaluateSpot(spot, built, prefs, { withProb = false, now = new D
     return ev;
   });
   if (withProb) {
-    evals.forEach((ev, i) => {
+    evals.forEach((ev) => {
       if (!ev.daylight) return;
       const lead = (new Date(ev.h.time + ":00+09:00").getTime() - nowMs) / 3600000;
-      ev.prob = goodProbability(spot, ev.h, prefs, lead, { seed: 7 + i, threshold: GOOD });
+      ev.prob = goodProbability(spot, ev.h, prefs, lead, { seed: probSeed(spot, ev.h), threshold: GOOD });
     });
   }
   return evals;
